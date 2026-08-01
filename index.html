@@ -1971,3 +1971,495 @@ function MobileBottomNav({ theme, dark, setJoinOpen }) {
     </div>
   );
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Latch — Local Services Marketplace</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react"
+  }
+}
+</script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+  html, body, #root { height: 100%; }
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import {
+  Search, MapPin, Mic, Bell, Sparkles, ChevronDown, X, Star, ShieldCheck,
+  Zap, Clock, Heart, Phone, MessageCircle, Check, Calendar as CalendarIcon,
+  Upload, ArrowRight, ArrowLeft, Sun, Moon, SlidersHorizontal, Wifi,
+  Award, Languages, MapPinned, Camera, ChevronRight, CircleDot, Loader2,
+  BadgeCheck, Flame, TrendingUp, Users, PlayCircle
+} from "lucide-react";
+
+/* -------------------------------------------------------------------- */
+/*  DATA                                                                  */
+/* -------------------------------------------------------------------- */
+
+const CATEGORIES = [
+  { id: "electrical", label: "Electrical", emoji: "⚡" },
+  { id: "plumbing", label: "Plumbing", emoji: "🔧" },
+  { id: "hvac", label: "HVAC", emoji: "❄️" },
+  { id: "cleaning", label: "Cleaning", emoji: "🧽" },
+  { id: "landscaping", label: "Landscaping", emoji: "🌿" },
+  { id: "handyman", label: "Handyman", emoji: "🛠️" },
+  { id: "painting", label: "Painting", emoji: "🎨" },
+  { id: "locksmith", label: "Locksmith", emoji: "🔑" },
+];
+
+const TRADE_WORDS = ["electricians", "plumbers", "HVAC techs", "cleaners", "landscapers", "handymen"];
+
+const FIRST = ["Marcus", "Elena", "Jordan", "Priya", "Tomas", "Aisha", "Nate", "Diane", "Rico", "Sana", "Leo", "Wren", "Omar", "Katia", "Dev", "Faye"];
+const LAST = ["Cole", "Reyes", "Nakamura", "Odom", "Silva", "Khan", "Torres", "Fenwick", "Alvarado", "Park", "Ibarra", "Voss"];
+
+function seededRandom(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+function makePros() {
+  const rnd = seededRandom(42);
+  const pros = [];
+  for (let i = 0; i < 24; i++) {
+    const cat = CATEGORIES[Math.floor(rnd() * CATEGORIES.length)];
+    const name = `${FIRST[Math.floor(rnd() * FIRST.length)]} ${LAST[Math.floor(rnd() * LAST.length)]}`;
+    const rating = Math.round((3.6 + rnd() * 1.4) * 10) / 10;
+    const reviews = Math.floor(20 + rnd() * 480);
+    const price = Math.floor(35 + rnd() * 110);
+    const distance = Math.round((0.3 + rnd() * 11) * 10) / 10;
+    const online = rnd() > 0.4;
+    const verified = rnd() > 0.25;
+    const featured = rnd() > 0.8;
+    const premium = rnd() > 0.85;
+    const emergency = rnd() > 0.6;
+    const experience = Math.floor(1 + rnd() * 18);
+    const jobs = Math.floor(15 + rnd() * 900);
+    const response = Math.floor(2 + rnd() * 55);
+    const langs = rnd() > 0.7 ? ["English", "Spanish"] : rnd() > 0.5 ? ["English", "Mandarin"] : ["English"];
+    const hue = Math.floor(rnd() * 360);
+    pros.push({
+      id: `p${i}`,
+      name,
+      category: cat.id,
+      categoryLabel: cat.label,
+      emoji: cat.emoji,
+      rating,
+      reviews,
+      price,
+      startingPrice: Math.round(price * 0.6),
+      distance,
+      online,
+      verified,
+      featured,
+      premium,
+      emergency,
+      experience,
+      jobs,
+      response,
+      langs,
+      hue,
+      skills: shuffleSkills(cat.id, rnd),
+      breakdown: {
+        punctuality: Math.round((3.5 + rnd() * 1.5) * 10) / 10,
+        quality: Math.round((3.5 + rnd() * 1.5) * 10) / 10,
+        communication: Math.round((3.5 + rnd() * 1.5) * 10) / 10,
+        value: Math.round((3.5 + rnd() * 1.5) * 10) / 10,
+        cleanliness: Math.round((3.5 + rnd() * 1.5) * 10) / 10,
+      },
+    });
+  }
+  return pros;
+}
+
+function shuffleSkills(cat, rnd) {
+  const map = {
+    electrical: ["Panel upgrades", "Wiring", "Lighting", "EV chargers", "Inspections"],
+    plumbing: ["Leak repair", "Water heaters", "Drain cleaning", "Repiping", "Fixtures"],
+    hvac: ["AC install", "Furnace repair", "Duct cleaning", "Thermostats", "Maintenance"],
+    cleaning: ["Deep clean", "Move-out", "Recurring", "Windows", "Carpets"],
+    landscaping: ["Lawn care", "Irrigation", "Tree trimming", "Hardscape", "Design"],
+    handyman: ["Assembly", "Drywall", "Mounting", "Repairs", "Painting touch-ups"],
+    painting: ["Interior", "Exterior", "Cabinets", "Wallpaper", "Staining"],
+    locksmith: ["Rekeying", "Lockouts", "Smart locks", "Safes", "Auto keys"],
+  };
+  const list = map[cat] || ["General"];
+  return list.filter(() => rnd() > 0.35).slice(0, 4).length ? list.filter(() => rnd() > 0.35).slice(0, 4) : list.slice(0, 3);
+}
+
+const ALL_PROS = makePros();
+
+/* -------------------------------------------------------------------- */
+/*  SMALL HELPERS                                                        */
+/* -------------------------------------------------------------------- */
+
+function avatarGradient(hue) {
+  return `linear-gradient(135deg, hsl(${hue} 80% 60%), hsl(${(hue + 60) % 360} 75% 45%))`;
+}
+
+function initials(name) {
+  return name.split(" ").map((n) => n[0]).join("");
+}
+
+function useCountUp(target, duration = 900) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf;
+    const start = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
+
+/* -------------------------------------------------------------------- */
+/*  ROOT                                                                  */
+/* -------------------------------------------------------------------- */
+
+export default function App() {
+  const [dark, setDark] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const [selectedPro, setSelectedPro] = useState(null);
+  const [bookingPro, setBookingPro] = useState(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const theme = dark
+    ? {
+        bg: "bg-neutral-950",
+        text: "text-neutral-50",
+        sub: "text-neutral-400",
+        panel: "bg-white/5 border-white/10",
+        panelSolid: "bg-neutral-900 border-white/10",
+        input: "bg-white/5 border-white/10 text-neutral-50 placeholder-neutral-500",
+        hoverPanel: "hover:bg-white/10",
+      }
+    : {
+        bg: "bg-neutral-50",
+        text: "text-neutral-900",
+        sub: "text-neutral-500",
+        panel: "bg-white/60 border-neutral-200",
+        panelSolid: "bg-white border-neutral-200",
+        input: "bg-white/70 border-neutral-200 text-neutral-900 placeholder-neutral-400",
+        hoverPanel: "hover:bg-white/90",
+      };
+
+  return (
+    <div className={`min-h-screen ${theme.bg} ${theme.text} relative overflow-x-hidden transition-colors duration-500 font-sans`}>
+      <GlobalStyle dark={dark} />
+      <ParticleField dark={dark} />
+
+      <NavBar
+        theme={theme}
+        dark={dark}
+        setDark={setDark}
+        scrolled={scrolled}
+        setJoinOpen={setJoinOpen}
+        mobileNavOpen={mobileNavOpen}
+        setMobileNavOpen={setMobileNavOpen}
+      />
+
+      <Hero theme={theme} dark={dark} />
+
+      <Marketplace
+        theme={theme}
+        dark={dark}
+        onOpenProfile={setSelectedPro}
+        onBook={setBookingPro}
+      />
+
+      <JoinBanner theme={theme} dark={dark} onOpen={() => setJoinOpen(true)} />
+
+      <Footer theme={theme} dark={dark} />
+
+      <MobileBottomNav theme={theme} dark={dark} setJoinOpen={setJoinOpen} />
+
+      {selectedPro && (
+        <ProfileModal
+          pro={selectedPro}
+          theme={theme}
+          dark={dark}
+          onClose={() => setSelectedPro(null)}
+          onBook={() => {
+            setBookingPro(selectedPro);
+          }}
+        />
+      )}
+
+      {bookingPro && (
+        <BookingFlow
+          pro={bookingPro}
+          theme={theme}
+          dark={dark}
+          onClose={() => setBookingPro(null)}
+          onDone={(trackingId) => {
+            setBookingPro(null);
+            setSelectedPro(null);
+            setToast({ type: "booking", trackingId, pro: bookingPro });
+          }}
+        />
+      )}
+
+      {joinOpen && (
+        <JoinWizard
+          theme={theme}
+          dark={dark}
+          onClose={() => setJoinOpen(false)}
+          onDone={(appId) => {
+            setJoinOpen(false);
+            setToast({ type: "join", appId });
+          }}
+        />
+      )}
+
+      {toast && <Toast toast={toast} dark={dark} onClose={() => setToast(null)} />}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- */
+/*  GLOBAL STYLE / PARTICLES                                             */
+/* -------------------------------------------------------------------- */
+
+function GlobalStyle({ dark }) {
+  return (
+    <style>{`
+      @keyframes floatY { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }
+      @keyframes heartbeat { 0%,100% { transform: scale(1); } 10% { transform: scale(1.12); } 20% { transform: scale(1); } 30% { transform: scale(1.08); } 40% { transform: scale(1); } }
+      @keyframes radarPing { 0% { transform: scale(0.3); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
+      @keyframes shine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
+      @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+      @keyframes borderGlow { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+      @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes blob { 0%,100% { border-radius: 42% 58% 65% 35% / 45% 45% 55% 55%; } 50% { border-radius: 60% 40% 35% 65% / 55% 60% 40% 45%; } }
+      .animate-floatY { animation: floatY 6s ease-in-out infinite; }
+      .animate-heartbeat { animation: heartbeat 2.2s ease-in-out infinite; }
+      .animate-shine { animation: shine 2.6s ease-in-out infinite; }
+      .animate-marquee { animation: marquee 28s linear infinite; }
+      .animate-fadeUp { animation: fadeUp 0.5s ease both; }
+      .animate-blob { animation: blob 10s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .animate-floatY, .animate-heartbeat, .animate-shine, .animate-marquee, .animate-blob { animation: none !important; }
+      }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: ${dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"}; border-radius: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      .aurora-text {
+        background: linear-gradient(90deg, #5eead4, #818cf8 45%, #f0abfc 75%, #fb923c);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        background-size: 200% auto;
+      }
+      .glow-border { position: relative; }
+      .glow-border::before {
+        content: "";
+        position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+        background: linear-gradient(120deg, #5eead4, #818cf8, #f0abfc, #fb923c);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor; mask-composite: exclude;
+        animation: borderGlow 3s ease-in-out infinite;
+        pointer-events: none;
+      }
+      .focus-ring:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+    `}</style>
+  );
+}
+
+function ParticleField({ dark }) {
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 22 }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        top: Math.random() * 100,
+        size: 2 + Math.random() * 3,
+        delay: Math.random() * 6,
+        dur: 8 + Math.random() * 10,
+      })),
+    []
+  );
+  return (
+    <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+      <div
+        className="absolute -top-40 -left-40 w-[36rem] h-[36rem] animate-blob opacity-30"
+        style={{ background: "radial-gradient(circle, #5eead4, transparent 70%)", filter: "blur(60px)" }}
+      />
+      <div
+        className="absolute top-1/3 -right-40 w-[36rem] h-[36rem] animate-blob opacity-20"
+        style={{ background: "radial-gradient(circle, #818cf8, transparent 70%)", filter: "blur(70px)", animationDelay: "2s" }}
+      />
+      <div
+        className="absolute bottom-0 left-1/3 w-[30rem] h-[30rem] animate-blob opacity-20"
+        style={{ background: "radial-gradient(circle, #f0abfc, transparent 70%)", filter: "blur(70px)", animationDelay: "4s" }}
+      />
+      {particles.map((p) => (
+        <div
+          key={p.id}
+          className="absolute rounded-full animate-floatY"
+          style={{
+            left: `${p.left}%`,
+            top: `${p.top}%`,
+            width: p.size,
+            height: p.size,
+            background: dark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.12)",
+            animationDelay: `${p.delay}s`,
+            animationDuration: `${p.dur}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- */
+/*  NAV BAR                                                              */
+/* -------------------------------------------------------------------- */
+
+function NavBar({ theme, dark, setDark, scrolled, setJoinOpen, mobileNavOpen, setMobileNavOpen }) {
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [location, setLocation] = useState("Austin, TX");
+  const [editingLoc, setEditingLoc] = useState(false);
+
+  return (
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${scrolled ? "py-2" : "py-4"}`}
+      >
+        <div className="max-w-7xl mx-auto px-4">
+          <div
+            className={`flex items-center gap-3 rounded-2xl border backdrop-blur-2xl transition-all duration-500 ${theme.panel} ${
+              scrolled ? "px-4 py-2 shadow-lg shadow-black/10" : "px-5 py-3"
+            }`}
+          >
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm"
+                style={{ background: "linear-gradient(135deg,#5eead4,#818cf8)" }}
+              >
+                L
+              </div>
+              <span className="font-bold tracking-tight hidden sm:inline">Latch</span>
+            </div>
+
+            <div className="hidden lg:flex items-center gap-1 ml-2 relative">
+              <button
+                onMouseEnter={() => setMegaOpen(true)}
+                onMouseLeave={() => setMegaOpen(false)}
+                className={`px-3 py-2 rounded-xl text-sm font-medium flex items-center gap-1 ${theme.hoverPanel} transition`}
+              >
+                Categories <ChevronDown size={14} className={`transition-transform ${megaOpen ? "rotate-180" : ""}`} />
+                {megaOpen && (
+                  <div
+                    onMouseEnter={() => setMegaOpen(true)}
+                    onMouseLeave={() => setMegaOpen(false)}
+                    className={`absolute top-full left-0 mt-2 w-[560px] rounded-2xl border backdrop-blur-2xl p-4 grid grid-cols-4 gap-2 shadow-2xl ${theme.panelSolid} animate-fadeUp`}
+                  >
+                    {CATEGORIES.map((c, i) => (
+                      <div
+                        key={c.id}
+                        className={`p-3 rounded-xl ${theme.hoverPanel} transition cursor-pointer text-left animate-fadeUp`}
+                        style={{ animationDelay: `${i * 30}ms` }}
+                      >
+                        <div className="text-2xl mb-1">{c.emoji}</div>
+                        <div className="text-xs font-semibold">{c.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </button>
+              <a href="#marketplace" className={`px-3 py-2 rounded-xl text-sm font-medium ${theme.hoverPanel} transition`}>
+                Browse pros
+              </a>
+              <a href="#how" className={`px-3 py-2 rounded-xl text-sm font-medium ${theme.hoverPanel} transition`}>
+                How it works
+              </a>
+            </div>
+
+            <div className="hidden md:flex items-center gap-1.5 ml-2 text-xs">
+              {editingLoc ? (
+                <input
+                  autoFocus
+                  defaultValue={location}
+                  onBlur={(e) => {
+                    setLocation(e.target.value || location);
+                    setEditingLoc(false);
+                  }}
+                  onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                  className={`px-2 py-1.5 rounded-lg border text-xs w-32 focus-ring ${theme.input}`}
+                />
+              ) : (
+                <button
+                  onClick={() => setEditingLoc(true)}
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg ${theme.hoverPanel} transition`}
+                >
+                  <MapPin size={13} className="text-teal-400" />
+                  <span className="font-medium max-w-[7rem] truncate">{location}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1" />
+
+            <button className={`relative p-2 rounded-xl ${theme.hoverPanel} transition hidden sm:flex`} aria-label="Notifications">
+              <Bell size={17} />
+              <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-[9px] font-bold flex items-center justify-center text-white">3</span>
+            </button>
+
+            <button className={`p-2 rounded-xl ${theme.hoverPanel} transition hidden sm:flex items-center gap-1.5 text-xs font-medium`}>
+              <Sparkles size={15} className="text-violet-400" />
+              <span className="hidden xl:inline">Ask AI</span>
+            </button>
+
+            <button
+              onClick={() => setDark(!dark)}
+              className={`p-2 rounded-xl ${theme.hoverPanel} transition`}
+              aria-label="Toggle theme"
+            >
+              <div className="relative w-4 h-4">
+                <Sun size={16} className={`absolute inset-0 transition-all duration-500 ${dark ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} />
+                <Moon size={16} className={`absolute inset-0 transition-all duration-500 ${dark ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} />
+              </div>
+            </button>
+
+            <button
+              onClick={() => setJoinOpen(true)}
+              className="relative overflow-hidden hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-neutral-950 group"
+              style={{ background: "linear-gradient(90deg,#5eead4,#818cf8)" }}
+            >
+              <span className="relative z-10">Join as a Pro</span>
+              <span className="
